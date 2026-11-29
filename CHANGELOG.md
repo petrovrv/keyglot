@@ -1,9 +1,16 @@
 # Changelog
 
+## 0.3.18 — 2026-11-29
+
+- Stop rewriting the real word «ретушью» to «ретушь./» and splitting «догонку» into «до гонку».
+- Add regression coverage for several forms of each.
+- A word whose core is a keep rule is no longer rewritten by layout conversion either (ю -> ".").
+
 ## 0.3.17 — 2026-11-28
 
 - Stop splitting the real Russian words докинул, привидится and сверь (e.g. «сверь» -> «с верь»).
 - Add regression coverage for several forms of each.
+- A word whose core is a keep rule is no longer rewritten by layout conversion either (ю -> ".").
 
 ## 0.3.16 — 2026-11-26
 

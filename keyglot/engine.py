@@ -199,6 +199,9 @@ class Engine:
         same = [c for c in scored if c[3] == typed]
         cur = same[0] if same else (-30.0, active_group, None, typed, split_core(typed)[1], -30.0, False)
         res["lang"] = cur[2]
+        if cur[2] and self.P.keeps(cur[4].lower(), cur[2]):
+            res["reason"] = "typed word is a keep rule"
+            return res
         margin = best[0] - cur[0]
         need = 1.5
         if len(best[4]) <= 2:
