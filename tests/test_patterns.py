@@ -142,3 +142,8 @@ def test_real_words_with_preposition_look_are_not_split(eng, text):
 @pytest.mark.parametrize("text", ["ретушью", "Ретушью.", "ретушью,", "догонку", "Догонку.", "вдогонку"])
 def test_instrumental_retush_and_dogonku_are_kept(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["скана", "Скана.", "сканы", "спишется", "спишется?", "дозаполнить", "Дозаполни", "созвон", "созвон.", "созвонимся"])
+def test_real_words_scan_write_off_fill_in_call_are_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.19 — 2026-12-02
+
+- Stop splitting the real Russian words скана («ска на»), спишется («с пишется»), дозаполнить («до заполнить») and созвон («со звон»).
+- Add regression coverage for several forms of each.
+
 ## 0.3.18 — 2026-11-29
 
 - Stop rewriting the real word «ретушью» to «ретушь./» and splitting «догонку» into «до гонку».
