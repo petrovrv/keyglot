@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.20 — 2026-12-03
+
+- Stop rewriting the real Russian word бодаюсь (бодаться) to «боюсь».
+- Add regression coverage for several forms.
+
 ## 0.3.19 — 2026-12-02
 
 - Stop splitting the real Russian words скана («ска на»), спишется («с пишется»), дозаполнить («до заполнить») and созвон («со звон»).
