@@ -152,3 +152,8 @@ def test_real_words_scan_write_off_fill_in_call_are_not_split(eng, text):
 @pytest.mark.parametrize("text", ["бодаюсь", "Бодаюсь.", "бодается", "бодались"])
 def test_real_word_bodatsya_is_not_turned_into_boyus(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["сонины", "Сонины", "сонины.", "сонины?"])
+def test_possessive_soninu_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text

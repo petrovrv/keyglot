@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.21 — 2026-12-04
+
+- Stop splitting the real Russian possessive сонины («со нины»).
+- Add regression coverage for several forms.
+
 ## 0.3.20 — 2026-12-03
 
 - Stop rewriting the real Russian word бодаюсь (бодаться) to «боюсь».
