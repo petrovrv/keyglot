@@ -157,3 +157,18 @@ def test_real_word_bodatsya_is_not_turned_into_boyus(eng, text):
 @pytest.mark.parametrize("text", ["сонины", "Сонины", "сонины.", "сонины?"])
 def test_possessive_soninu_is_not_split(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["уставка", "Уставка", "уставки", "уставка."])
+def test_real_word_ustavka_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["owntracks", "OwnTracks", "owntracks."])
+def test_owntracks_is_not_split(eng, text):
+    assert simulate(eng, text, "lat", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["fragmentje", "Fragmentje", "fragmentje."])
+def test_dutch_diminutive_fragmentje_is_not_split(eng, text):
+    assert simulate(eng, text, "lat", Ctx(), polish={}) == text

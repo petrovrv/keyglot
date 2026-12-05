@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.22 — 2026-12-05
+
+- Stop splitting the real words уставка («у ставка»), owntracks («own tracks») and Dutch fragmentje.
+- Add regression coverage for several forms.
+
 ## 0.3.21 — 2026-12-04
 
 - Stop splitting the real Russian possessive сонины («со нины»).
