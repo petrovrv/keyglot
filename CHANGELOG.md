@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.23 — 2026-12-06
+
+- Stop splitting the real Russian word поубирать («по убирать»).
+- Add regression coverage for several forms.
+
 ## 0.3.22 — 2026-12-05
 
 - Stop splitting the real words уставка («у ставка»), owntracks («own tracks») and Dutch fragmentje.

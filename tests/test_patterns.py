@@ -172,3 +172,8 @@ def test_owntracks_is_not_split(eng, text):
 @pytest.mark.parametrize("text", ["fragmentje", "Fragmentje", "fragmentje."])
 def test_dutch_diminutive_fragmentje_is_not_split(eng, text):
     assert simulate(eng, text, "lat", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["поубирать", "Поубирать", "поубирать.", "поубирал"])
+def test_real_word_poubirat_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
