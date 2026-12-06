@@ -177,3 +177,9 @@ def test_dutch_diminutive_fragmentje_is_not_split(eng, text):
 @pytest.mark.parametrize("text", ["поубирать", "Поубирать", "поубирать.", "поубирал"])
 def test_real_word_poubirat_is_not_split(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+def test_cordyceps_address_bar_is_url():
+    from keyglot.context import FieldInfo, classify
+    assert classify(FieldInfo(exe="co.desktop.exe", name="Поиск Google или адрес сайта"), {}) == "url"
+    assert classify(FieldInfo(exe="co.desktop.exe", name="Typ een bericht"), {}) == "prose"

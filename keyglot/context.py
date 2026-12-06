@@ -15,7 +15,8 @@ CODE_EXE = {"code.exe", "cursor.exe", "windsurf.exe", "devenv.exe", "pycharm64.e
             "webstorm64.exe", "clion64.exe", "notepad++.exe", "sublime_text.exe", "spyder.exe", "zed.exe"}
 SKIP_EXE = {"keepass.exe", "keepassxc.exe", "1password.exe", "bitwarden.exe", "mstsc.exe", "vmconnect.exe",
             "vmware.exe", "virtualboxvm.exe", "parsecd.exe", "steam.exe"}
-BROWSER_EXE = {"msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe"}
+BROWSER_EXE = {"msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe",
+               "co.desktop.exe"}  # Cordyceps, the browser window of CO Desktop
 TERMINAL_CLASSES = ("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "TermControl", "xterm-helper-textarea")
 RUN_TITLES = {"run", "выполнить", "виконати", "uitvoeren"}
 ADDRESS_NAMES = re.compile(r"^(to|cc|bcc|aan|kopie|кому|копия|копія|e-?mail|email address|адрес эл.*|"
@@ -59,7 +60,8 @@ def classify(fi, rules):
             return "prose"  # a comment or a string literal: people write prose there
         return "code"
     if fi.exe in BROWSER_EXE and (fi.eclass == "OmniboxViewViews" or fi.aid == "urlbar-input" or
-                                  "address and search" in fi.name.lower() or "адресн" in fi.name.lower()):
+                                  "address and search" in fi.name.lower() or "адресн" in fi.name.lower() or
+                                  "адрес сайта" in fi.name.lower()):
         return "url"
     if fi.wclass == "#32770" and fi.title.strip().lower() in RUN_TITLES:
         return "path"

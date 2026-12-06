@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.24 — 2026-12-06
+
+- Treat the address field of the Cordyceps browser (CO Desktop) as an address bar: no word fixes there.
+
 ## 0.3.23 — 2026-12-06
 
 - Stop splitting the real Russian word поубирать («по убирать»).
