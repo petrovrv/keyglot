@@ -48,6 +48,7 @@ class Runner:
         self.vgroup = None            # layout group the trace renders keys in
         self.loose = 0               # when the caret moved (click, arrows, Ctrl+...): the next word may be a fragment
         self.last_down = None         # the previous key pressed (Shift+Backspace counts only right after Shift)
+        self.hot_why = ""
         self.cycle = None             # Shift/Alt+Backspace, Pause: the options of the last word and which one is shown
         self.recent_fix = None        # the last fix, also after Enter: erased and typed back = rejected
 
@@ -230,8 +231,12 @@ class Runner:
             # Shift went down, so a Backspace while Shift is still held for capitals stays a Backspace.
             kind = "typo" if alt else "layout"
             c = self.cycle
-            if (alt or last in SHIFT_VKS or (c and c["kind"] == kind)) and self.hot_fix(kind, vk):
-                return True
+            if alt or last in SHIFT_VKS or (c and c["kind"] == kind):
+                if self.hot_fix(kind, vk):
+                    return True
+                if self.cfg.get("log_verbose"):
+                    self.event(event="hot_miss", how=kind, exe=self.exe, why=self.hot_why, keys=len(self.keys),
+                               prev=bool(self.prev), tail=self.tail[-12:] if self.cfg.get("log_hot_tail") else len(self.tail))
         if vk != W.VK_PAUSE:
             self.cycle = None
         if self.enabled and ctrl and not alt and not win and vk == W.VK_RETURN and self.keys and \
@@ -247,6 +252,8 @@ class Runner:
             s = self.sess
             if s and self.enabled and (ctrl or alt) and W.user32.GetForegroundWindow() == s.hwnd:
                 s.key(IL.key_name(vk, shift, ctrl, alt))  # Ctrl+Backspace, Ctrl+Z, Ctrl+V ...
+            elif s and self.enabled and win and vk == W.VK_SPACE and W.user32.GetForegroundWindow() == s.hwnd:
+                s.key("[Win+␣]")                           # layout switch by the user
                 s.click_at = len(s.trace)                  # Ctrl+Tab, Ctrl+L ... may leave the field
                 if vk == W.VK_RETURN:
                     self.flush("enter")
@@ -288,7 +295,10 @@ class Runner:
             if self.cfg.get("log_verbose"):
                 s = self._sess(hwnd)
                 if len(self.keys) == 1:  # the user may have switched the layout since the last word
-                    self.vgroup = LANG_GROUP.get(W.hkl_lang(W.window_hkl(hwnd))) or self.vgroup
+                    g = LANG_GROUP.get(W.hkl_lang(W.window_hkl(hwnd)))
+                    if g and self.vgroup and g != self.vgroup:
+                        s.key("[⇄" + g + "]")
+                    self.vgroup = g or self.vgroup
                 s.key(self.E.L.render([(vk, shift, caps)], self.vgroup) if self.vgroup else "?")
             if vk in DIGIT_VKS and not shift:
                 self.nonword = True
@@ -389,6 +399,8 @@ class Runner:
             typed, new = d["typed"], d["text"]
             n_back, out, orig, kids, switch_to, reason = len(typed), new, typed, [d["key_id"]], d["lang"], d["reason"]
         p = self.prev
+        if p and p["hwnd"] == hwnd and time.time() - p["t"] < 120 and not self.private(hwnd):
+            self._learn_adjacent(p, keys, d.get("group", active_group), active_group, lang)
         prev_ok = bool(p and p["hwnd"] == hwnd and p["boundary"] == W.VK_SPACE and time.time() - p["t"] < 30
                        and ctx.kind not in LATIN_KINDS and not p.get("loose"))
         if d["action"] == "rewrite" and prev_ok:
@@ -507,6 +519,32 @@ class Runner:
         if rule:
             self.event(event="pattern", exe=c["exe"], rule=rule, how="rejected")
 
+    def _learn_adjacent(self, p, keys, group, active_group, lang):
+        """The previous word and this one are the same keys in another layout (УЗС EPC), or the previous one is
+        an unknown word and this one a close known word (минимм минимум): the user retyped it, often after
+        selecting the old word and typing over it, which Keyglot cannot see - so the text shows both."""
+        try:
+            kid, pkid = self.E.key_id(keys), self.E.key_id(p["keys"])
+            if kid and kid == pkid and p.get("group") and p["group"] != group and len(kid) >= 2:
+                if self.E.learn_layout_word(kid, group):
+                    self.event(event="pattern", exe=self.exe, rule=f"layout {kid}>{group}", how="retyped")
+                self.dirty = True
+                return
+            shown = p.get("shown") or ""
+            typed = self.E.L.render(keys, active_group, composed=True)
+            if p.get("group") != active_group or not lang or p.get("kid") == kid or " " in shown.strip():
+                return
+            ec, tc = split_core(shown)[1], split_core(typed)[1]
+            S = self.E.S
+            if not ec or not tc or ec.lower() == tc.lower() or S.known_anywhere(ec.lower()) or S.z(tc.lower(), lang) < 2.5:
+                return
+            rule = self.E.P.retyped(ec, tc, lang)
+            self.dirty = True
+            if rule:
+                self.event(event="pattern", exe=self.exe, rule=rule, how="retyped-adjacent")
+        except Exception as e:
+            self.event(event="error", where="learn_adjacent", error=repr(e))
+
     def _learn_retype(self, erased, typed, lang, hwnd):
         """A whole word erased before this one: its fix rejected, or a typo the user fixed by hand."""
         e = erased.strip()
@@ -526,12 +564,35 @@ class Runner:
         if rule:
             self.event(event="pattern", exe=self.exe, rule=rule, how="retyped")
 
+    def _tail_word(self, ag):
+        """The last finished word of the text typed here (it stays known after a fix, a click-free pause or a
+        two-word fix) as keys: ([(vk, shift, caps)], group, shown) or ([], None, "")."""
+        t = self.tail
+        if not t.endswith(" ") or len(t.strip()) == 0:
+            return [], None, ""
+        word = t.rstrip(" ").rsplit(" ", 1)[-1]
+        if not word or t.endswith("  "):
+            return [], None, ""
+        for g in sorted(self.E.L.tables, key=lambda g: g != ag):
+            try:
+                keys = self.E.L.keys_for(word, g)
+            except KeyError:
+                continue
+            if self.E.L.render(keys, g, composed=True) == word:
+                return keys, g, word
+        return [], None, ""
+
     def hot_fix(self, kind, vk):
         """Shift+Backspace / Pause ("layout", "pause"): the current or just finished word in another layout;
         Alt+Backspace ("typo"): the word with a typo fixed. Each press shows the next option, the last one is the
         word as it was. Returns True when the key was used."""
         hwnd = W.user32.GetForegroundWindow()
-        if hwnd != self.hwnd or self.exe in SKIP_EXE or self.cfg["rules"].get(self.exe) == "off":
+        self.hot_why = ""
+        if hwnd != self.hwnd:  # the very first key in a window: Keyglot has not seen this window yet
+            self.hwnd, self.exe = hwnd, W.window_exe(hwnd)
+            self.reset()
+        if self.exe in SKIP_EXE or self.cfg["rules"].get(self.exe) == "off":
+            self.hot_why = "skipped app"
             return False
         c = self.cycle
         same = c and c["hwnd"] == hwnd and (c["kind"] == kind or {c["kind"], kind} == {"layout", "pause"})
@@ -546,7 +607,11 @@ class Runner:
             elif p and p["hwnd"] == hwnd and p["boundary"] == W.VK_SPACE and time.time() - p["t"] < 120:
                 keys, bvk, group, lang, shown = p["keys"], W.VK_SPACE, p["group"] or ag, p["lang"], p["shown"]
             else:
-                return False
+                keys, group, shown = self._tail_word(ag)
+                if not keys:
+                    self.hot_why = "no word before the caret"
+                    return False
+                bvk, lang = W.VK_SPACE, None
             cur_lang = lang or W.hkl_lang(W.window_hkl(hwnd))
             if kind == "typo":
                 g = LANG_GROUP.get(lang, group)
@@ -558,6 +623,9 @@ class Runner:
                 self.vkey(hwnd, HOT_TAG[kind] + "{}")
                 return True  # nothing to offer: still swallowed, Alt+Backspace would be Undo in Office
             back = cur_lang if kind != "typo" and LANG_GROUP.get(cur_lang) != LANG_GROUP.get(opts[0][1]) else None
+            if kind == "layout" and opts[0][1] in LANG_GROUP and not self.private(hwnd):
+                if self.E.learn_layout_word(self.E.key_id(keys), LANG_GROUP[opts[0][1]]):
+                    self.dirty = True
             c = self.cycle = {"kind": kind, "hwnd": hwnd, "opts": [(shown, back)] + opts, "i": 1, "bvk": bvk,
                               "cur": shown, "in_tail": bvk is not None}
             self.keys, self.prev, self.last_corr = [], None, None

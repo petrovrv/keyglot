@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.27 — 2026-12-08
+
+- Learn layout words: the same keys typed in one layout and then retyped in another (УЗС -> EPC), also when the old word was selected and typed over (the text shows both), or swapped with Shift+Backspace. From the second time the word is switched automatically; a Backspace undo removes the rule.
+- Learn typo pairs the same way from an unknown word followed by a close known word (typed over a selection).
+- Shift+Backspace / Alt+Backspace fall back to the last finished word of the text when no previous word is held (after a fix, a click); the first key in a new window works; a miss is logged as hot_miss with the reason.
+- Journal: layout changes between words are marked [⇄ru] / [⇄lat], Win+Space as [Win+␣].
+
 ## 0.3.26 — 2026-12-08
 
 - Stop splitting the real Russian word пробей («про бей»).

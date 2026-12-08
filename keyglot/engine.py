@@ -1,10 +1,11 @@
 """Decision logic: which layout did the user mean? Pure Python, no Win32 calls (testable)."""
 import math
+import time
 from dataclasses import dataclass, field
 
 from .layouts import GROUP_LANGS, LANG_GROUP, TRAIL_PUNCT_VKS
 from .lexicon import LANGS, TECH_WORDS, split_core, valid_core
-from .patterns import Patterns
+from .patterns import LEARN_N, Patterns
 from .spell import NEIGHBOURS, Speller, match_case
 
 # Field kinds where text is mostly Latin: only Cyrillic garbage -> Latin is corrected there.
@@ -174,6 +175,16 @@ class Engine:
             return res
         if self.L.is_dead(keys[-1], active_group):
             res["reason"] = "ends with a dead key"
+            return res
+        lw = self.layout_word(kid)
+        if lw and ctx.kind not in LATIN_KINDS:
+            # the user retyped these very keys in another layout at least twice (УЗС -> EPC)
+            lang = GROUP_LANGS[lw][0]
+            if lw == active_group:
+                res.update(reason="learned layout word", lang=lang)
+                return res
+            res.update(action="rewrite", text=self.L.render(keys, lw), group=lw, lang=lang, known=True,
+                       reason="learned layout word")
             return res
         cands = self.candidates(keys)
         if not cands:
@@ -347,8 +358,32 @@ class Engine:
             for k in sorted(self.state["ctx"], key=lambda k: sum(self.state["ctx"][k].values()))[:100]:
                 del self.state["ctx"][k]
 
+    def layout_word(self, kid):
+        """Group the user retyped these keys in (learned), or None."""
+        r = self.state.get("lwords", {}).get(kid)
+        if r and r.get("n", 0) >= LEARN_N and r.get("g") in self.L.tables and r["g"] in GROUP_LANGS:
+            return r["g"]
+        return None
+
+    def learn_layout_word(self, kid, group):
+        """The same keys were typed in one layout and then again in another: the second is what is meant.
+        Returns True when the rule is on now."""
+        if not kid or len(kid) < 2 or group not in GROUP_LANGS:
+            return False
+        t = self.state.setdefault("lwords", {})
+        r = t.get(kid)
+        if not r or r.get("g") != group:
+            r = t[kid] = {"g": group, "n": 0}
+        r["n"] += 1
+        r["t"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        if len(t) > 300:
+            for k in sorted(t, key=lambda k: t[k].get("t", ""))[:50]:
+                del t[k]
+        return r["n"] >= LEARN_N
+
     def add_exception(self, kid):
         if kid:
+            self.state.get("lwords", {}).pop(kid, None)
             self.exceptions.add(kid)
             self.state["exceptions"] = sorted(self.exceptions)
 
