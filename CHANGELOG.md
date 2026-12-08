@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.26 — 2026-12-08
+
+- Stop splitting the real Russian word пробей («про бей»).
+- Keep the brand Goodwe (was corrected to «Goode»).
+
 ## 0.3.25 — 2026-12-07
 
 - Stop splitting the real Russian word поищешь («по ищешь»).

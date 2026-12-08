@@ -188,3 +188,13 @@ def test_cordyceps_address_bar_is_url():
 @pytest.mark.parametrize("text", ["поищешь", "Поищешь", "поищешь.", "поищет"])
 def test_real_word_poishesh_is_not_split(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["пробей", "Пробей", "пробей.", "пробейте"])
+def test_real_word_probej_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["Goodwe", "Goodwe,", "goodwe"])
+def test_brand_goodwe_is_not_corrected(eng, text):
+    assert simulate(eng, text, "lat", Ctx(), polish={}) == text
