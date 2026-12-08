@@ -24,6 +24,7 @@ class Ctx:
     sticky: str = None       # language of the previous word in this window
     user_switched: bool = False
     url_like: bool = False   # url field already holds a domain-like text
+    prev_core: str = ""      # the word before this one (lower case): context of two-letter layout pairs
 
 
 def empty_state():
@@ -176,7 +177,7 @@ class Engine:
         if self.L.is_dead(keys[-1], active_group):
             res["reason"] = "ends with a dead key"
             return res
-        lw = self.layout_word(kid)
+        lw = self.layout_word(kid, ctx.prev_core)
         if lw and ctx.kind not in LATIN_KINDS:
             # the user retyped these very keys in another layout at least twice (УЗС -> EPC)
             lang = GROUP_LANGS[lw][0]
@@ -358,22 +359,33 @@ class Engine:
             for k in sorted(self.state["ctx"], key=lambda k: sum(self.state["ctx"][k].values()))[:100]:
                 del self.state["ctx"][k]
 
-    def layout_word(self, kid):
-        """Group the user retyped these keys in (learned), or None."""
-        r = self.state.get("lwords", {}).get(kid)
+    def layout_word(self, kid, prev=""):
+        """Group the user retyped these keys in (learned), or None. Two-letter words (ну / yt) are ambiguous,
+        so they are kept as pairs with the word before them; from three letters the keys alone decide."""
+        if len(kid) == 2:
+            r = self.state.get("lpairs", {}).get(kid, {}).get(prev or "")
+        else:
+            r = self.state.get("lwords", {}).get(kid)
         if r and r.get("n", 0) >= LEARN_N and r.get("g") in self.L.tables and r["g"] in GROUP_LANGS:
             return r["g"]
         return None
 
-    def learn_layout_word(self, kid, group):
+    def learn_layout_word(self, kid, group, prev=""):
         """The same keys were typed in one layout and then again in another: the second is what is meant.
+        A two-letter word is learned only together with the word before it (prev).
         Returns True when the rule is on now."""
         if not kid or len(kid) < 2 or group not in GROUP_LANGS:
             return False
-        t = self.state.setdefault("lwords", {})
-        r = t.get(kid)
+        if len(kid) == 2:
+            if not prev:
+                return False
+            t = self.state.setdefault("lpairs", {}).setdefault(kid, {})
+            key = prev
+        else:
+            t, key = self.state.setdefault("lwords", {}), kid
+        r = t.get(key)
         if not r or r.get("g") != group:
-            r = t[kid] = {"g": group, "n": 0}
+            r = t[key] = {"g": group, "n": 0}
         r["n"] += 1
         r["t"] = time.strftime("%Y-%m-%d %H:%M:%S")
         if len(t) > 300:
@@ -384,6 +396,7 @@ class Engine:
     def add_exception(self, kid):
         if kid:
             self.state.get("lwords", {}).pop(kid, None)
+            self.state.get("lpairs", {}).pop(kid, None)
             self.exceptions.add(kid)
             self.state["exceptions"] = sorted(self.exceptions)
 

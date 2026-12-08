@@ -380,6 +380,10 @@ class Runner:
         self.vgroup = active_group
         if self.prev and self.prev["hwnd"] == hwnd and time.time() - self.prev["t"] < 60:
             ctx.sticky = self.prev["lang"]
+        pcore = ""
+        if self.prev and self.prev["hwnd"] == hwnd and time.time() - self.prev["t"] < 60:
+            pcore = split_core(self.prev.get("shown") or "")[1].lower()
+        ctx.prev_core = pcore
         d = self.E.decide(keys, active_group, ctx)
 
         if d["action"] == "switch":
@@ -450,7 +454,7 @@ class Runner:
                 self._tail(0, out + bch)
             self.prev = {"keys": keys, "hwnd": hwnd, "group": d.get("group", active_group), "boundary": bvk,
                          "lang": lang or ctx.sticky, "t": time.time(), "raw": typed, "shown": typed,
-                         "kid": d.get("key_id", ""), "loose": loose}
+                         "kid": d.get("key_id", ""), "loose": loose, "pc": pcore}
             return False
 
         self.blocked_up.add(bvk)
@@ -477,7 +481,7 @@ class Runner:
         self.prev = None if two else {
             "keys": keys, "hwnd": hwnd, "group": d.get("group", active_group), "boundary": bvk, "lang": lang,
             "t": time.time(), "raw": new if d["action"] == "rewrite" else typed, "shown": shown,
-            "kid": kids[0], "loose": loose}
+            "kid": kids[0], "loose": loose, "pc": pcore}
         return True
 
     def undo(self):
@@ -526,7 +530,7 @@ class Runner:
         try:
             kid, pkid = self.E.key_id(keys), self.E.key_id(p["keys"])
             if kid and kid == pkid and p.get("group") and p["group"] != group and len(kid) >= 2:
-                if self.E.learn_layout_word(kid, group):
+                if self.E.learn_layout_word(kid, group, p.get("pc", "")):
                     self.event(event="pattern", exe=self.exe, rule=f"layout {kid}>{group}", how="retyped")
                 self.dirty = True
                 return
