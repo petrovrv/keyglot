@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.30 — 2026-12-09
+
+- Filter "undo + manual fix": if a typo fix is undone with Backspace and the word is then erased and replaced by a different word, the keep vote of the undo is withdrawn (journal: pattern keep-withdrawn), so hand-fixed typos no longer become learned keep rules.
+- Single learned votes older than 30 days are dropped.
+
 ## 0.3.29 — 2026-12-09
 
 - Stop splitting the real Russian word полезть («по лезть») and stop turning алиасы into «алисы».

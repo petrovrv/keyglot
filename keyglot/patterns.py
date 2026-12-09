@@ -74,6 +74,11 @@ class Patterns:
             for a, b in pairs.items():
                 self.fix_on[f"{lang}:{a}"] = b
         self.ctx_on = {f"{lang}:{t}" for lang, ts in (sh.get("ctx") or {}).items() for t in ts}
+        stale = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 30 * 86400))
+        for kind in ("keep", "fix", "ctx"):  # single votes older than 30 days are noise (typos fixed by hand)
+            t = self.learned[kind]
+            for k in [k for k, v in t.items() if v.get("n", 0) < LEARN_N and v.get("t", "9") < stale]:
+                del t[k]
         for k, v in self.learned["keep"].items():
             if v.get("n", 0) >= LEARN_N:
                 self.keep_on.add(k)
@@ -130,6 +135,17 @@ class Patterns:
             return None
         key = f"{lang}:{core(w, lang)}"
         return self._bump("keep", key, lambda: self.keep_on.add(key), word=w)
+
+    def unreject(self, orig, lang):
+        """The undone word was then fixed by hand: it was a typo, not a word to keep - take back the vote."""
+        key = f"{lang}:{core(orig.lower(), lang)}"
+        r = self.learned["keep"].get(key)
+        if not r or key in self.keep_on and r.get("n", 0) >= LEARN_N:
+            return False
+        r["n"] -= 1
+        if r["n"] <= 0:
+            del self.learned["keep"][key]
+        return True
 
     def reject_space(self, prev, word, lang):
         p, w = prev.lower(), word.lower()

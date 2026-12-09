@@ -208,3 +208,24 @@ def test_real_word_polezt_is_not_split(eng, text):
 @pytest.mark.parametrize("text", ["алиасы", "Алиасы", "алиасы,", "алиасов"])
 def test_real_word_aliasy_is_not_typo_fixed(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+def test_unreject_takes_back_a_keep_vote_after_manual_fix():
+    p = Patterns({}, shipped={})
+    p.reject("теса", "ru")
+    assert p.unreject("теса", "ru")
+    assert p.reject("теса", "ru") is None  # back to one vote, not active
+    assert not p.keeps("теса", "ru")
+
+
+def test_unreject_does_not_touch_active_rules():
+    p = Patterns({}, shipped={})
+    p.reject("теса", "ru")
+    assert p.reject("теса", "ru") == "ru:тес"
+    assert not p.unreject("теса", "ru") and p.keeps("теса", "ru")
+
+
+def test_old_single_votes_are_pruned():
+    st = {"patterns": {"keep": {"ru:тес": {"n": 1, "t": "2020-01-01 00:00:00"}, "ru:нов": {"n": 1, "t": "2999-01-01 00:00:00"}}}}
+    p = Patterns(st, shipped={})
+    assert "ru:тес" not in p.learned["keep"] and "ru:нов" in p.learned["keep"]

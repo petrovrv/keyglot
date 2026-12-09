@@ -50,6 +50,7 @@ class Runner:
         self.last_down = None         # the previous key pressed (Shift+Backspace counts only right after Shift)
         self.hot_why = ""
         self.cycle = None             # Shift/Alt+Backspace, Pause: the options of the last word and which one is shown
+        self.last_reject = None       # the last undone typo fix: erased and fixed by hand = a typo, not a word to keep
         self.recent_fix = None        # the last fix, also after Enter: erased and typed back = rejected
 
     # ------------------------------------------------------------ utils ---
@@ -519,6 +520,7 @@ class Runner:
             rule = self.E.P.reject_space(words[0], words[1], lang)
         elif ("typo" in reason or "split" in reason or "rule" in reason) and len(words) == 1:
             rule = self.E.P.reject(words[0], lang)
+            self.last_reject = {"core": split_core(words[0])[1].lower(), "lang": lang, "hwnd": c["hwnd"], "t": time.time()}
         self.dirty = True
         if rule:
             self.event(event="pattern", exe=c["exe"], rule=rule, how="rejected")
@@ -560,6 +562,7 @@ class Runner:
         rf = self.recent_fix
         if rf and rf["hwnd"] == hwnd and time.time() - rf["t"] < 60 and " " not in rf["new"].strip() and                 ec == split_core(rf["new"])[1] and tc.lower() == split_core(rf["orig"])[1].lower():
             return self._rejected(rf)
+        self._unreject(ec, tc, hwnd)
         S = self.E.S
         if S.known_anywhere(ec.lower()) or S.z(tc.lower(), lang) < 2.5:
             return
@@ -567,6 +570,19 @@ class Runner:
         self.dirty = True
         if rule:
             self.event(event="pattern", exe=self.exe, rule=rule, how="retyped")
+
+    def _unreject(self, erased_core, typed_core, hwnd):
+        """The word whose fix was just undone is erased and replaced by a different word: a manual fix of a
+        typo, so the keep vote of the undo is taken back."""
+        lr = self.last_reject
+        if not lr or lr["hwnd"] != hwnd or time.time() - lr["t"] > 180:
+            return
+        if erased_core.lower() != lr["core"] or typed_core.lower() == lr["core"]:
+            return
+        self.last_reject = None
+        if self.E.P.unreject(lr["core"], lr["lang"]):
+            self.dirty = True
+            self.event(event="pattern", exe=self.exe, rule=f"{lr['lang']}:{lr['core']}", how="keep-withdrawn")
 
     def _tail_word(self, ag):
         """The last finished word of the text typed here (it stays known after a fix, a click-free pause or a
