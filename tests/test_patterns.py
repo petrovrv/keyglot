@@ -198,3 +198,13 @@ def test_real_word_probej_is_not_split(eng, text):
 @pytest.mark.parametrize("text", ["Goodwe", "Goodwe,", "goodwe"])
 def test_brand_goodwe_is_not_corrected(eng, text):
     assert simulate(eng, text, "lat", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["полезть", "Полезть", "полезть.", "полезти"])
+def test_real_word_polezt_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["алиасы", "Алиасы", "алиасы,", "алиасов"])
+def test_real_word_aliasy_is_not_typo_fixed(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text

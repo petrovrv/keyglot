@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.29 — 2026-12-09
+
+- Stop splitting the real Russian word полезть («по лезть») and stop turning алиасы into «алисы».
+
 ## 0.3.27 — 2026-12-08
 
 - Learn layout words: the same keys typed in one layout and then retyped in another (УЗС -> EPC), also when the old word was selected and typed over (the text shows both), or swapped with Shift+Backspace. From the second time the word is switched automatically; a Backspace undo removes the rule.
