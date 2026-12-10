@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.31 — 2026-12-10
+
+- Stop splitting the real Russian word задало («за дало»); keep rule covers задал/задало/задача.
+
 ## 0.3.30 — 2026-12-09
 
 - Filter "undo + manual fix": if a typo fix is undone with Backspace and the word is then erased and replaced by a different word, the keep vote of the undo is withdrawn (journal: pattern keep-withdrawn), so hand-fixed typos no longer become learned keep rules.

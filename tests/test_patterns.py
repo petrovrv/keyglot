@@ -229,3 +229,8 @@ def test_old_single_votes_are_pruned():
     st = {"patterns": {"keep": {"ru:тес": {"n": 1, "t": "2020-01-01 00:00:00"}, "ru:нов": {"n": 1, "t": "2999-01-01 00:00:00"}}}}
     p = Patterns(st, shipped={})
     assert "ru:тес" not in p.learned["keep"] and "ru:нов" in p.learned["keep"]
+
+
+@pytest.mark.parametrize("text", ["задало", "Задало", "задало,", "задал"])
+def test_real_word_zadalo_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
