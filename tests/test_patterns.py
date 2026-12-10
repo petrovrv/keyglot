@@ -234,3 +234,8 @@ def test_old_single_votes_are_pruned():
 @pytest.mark.parametrize("text", ["задало", "Задало", "задало,", "задал"])
 def test_real_word_zadalo_is_not_split(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["генте", "Генте", "генте,", "в генте", "гент", "гента"])
+def test_city_gent_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text

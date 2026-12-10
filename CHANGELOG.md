@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.32 — 2026-12-10
+
+- Stop splitting the city name Гент in any case form (генте → «ген те»); keep rule covers гент/генте/гента.
+
 ## 0.3.31 — 2026-12-10
 
 - Stop splitting the real Russian word задало («за дало»); keep rule covers задал/задало/задача.
