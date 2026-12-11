@@ -5,6 +5,7 @@ correction is clearly better than the others. Backspace right after a fix undoes
 """
 import time
 
+from . import morph
 from .lexicon import ALPHABET, LANGS
 
 # Keyboard rows (unshifted) for neighbour-key typos; x offsets follow the usual row stagger.
@@ -341,6 +342,18 @@ class Speller:
                     return True
         return False
 
+    def _pair_plausible(self, a, b, lang):
+        """Russian grammar of the pair: not «до кинул» (preposition + verb), not «ген те» (noun + «те»), and a
+        rare noun or name before a particle/preposition is a cut word («саши ну», «ска на»), not two words."""
+        if lang != "ru":
+            return True
+        if morph.pair_ok(a, b) is False:
+            return False
+        if len(a) > 2 and morph.is_function_word(b) and morph.is_noun(a):
+            if self.z(a, lang) < 4.2 or morph.is_shaky_noun(a):
+                return False
+        return True
+
     def split(self, word, lang):
         """Missing space: приветкак -> (привет, как)."""
         if len(word) < 5 or self.known_anywhere(word) or word.startswith(COMPOUND_HEADS):
@@ -357,6 +370,8 @@ class Speller:
                 s = min(self.z(a, lang), self.z(b, lang))
                 if max(self.z(a, lang), self.z(b, lang)) < 5.0:
                     continue  # one part should be a common word (как, это, на): валидна is not "вали дна"
+                if not self._pair_plausible(a, b, lang):
+                    continue
                 if best is None or s > best[2]:
                     best = (a, b, s)
         return best[:2] if best else None
@@ -384,6 +399,7 @@ class Speller:
             j = prev + cur
             if self.z(j, lang) >= 3.0:
                 opts.append(((j,), self.z(j, lang)))
+        opts = [o for o in opts if len(o[0]) == 1 or self._pair_plausible(o[0][0], o[0][1], lang)]
         if not opts:
             return None
         opts.sort(key=lambda o: -o[1])

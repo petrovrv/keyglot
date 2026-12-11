@@ -35,6 +35,7 @@ python -m PyInstaller --noconfirm --clean --windowed --name Keyglot --icon asset
   --add-data "keyglot/data;keyglot/data" --add-data "assets/keyglot.ico;assets" `
   --hidden-import comtypes.gen.UIAutomationClient --collect-submodules comtypes.gen `
   --hidden-import pystray._win32 `
+  --hidden-import pymorphy3 --hidden-import dawg2 --collect-data pymorphy3 --collect-data pymorphy3_dicts_ru `
   run_keyglot.py
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 

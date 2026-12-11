@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.33 — 2026-12-11
+
+- General rule for "forgotten space" splits in Russian (instead of one exception per word): the pair must be
+  grammatical (pymorphy3) — a preposition is followed by a noun in the case it governs (not «до кинул», «по лезть»),
+  a noun is not followed by «те/тот» («ген те»), and a rare noun before a particle/preposition is a cut word
+  («ска на», «саши ну»). On the real log words 34 false cuts became 11, and 12 of 12 true splits stayed.
+- Adds pymorphy3 + pymorphy3-dicts-ru (installer about +7 MB); without them the rule is off.
+- tools/split_eval.py: labelled evaluation of splits.
+
 ## 0.3.32 — 2026-12-10
 
 - Stop splitting the city name Гент in any case form (генте → «ген те»); keep rule covers гент/генте/гента.

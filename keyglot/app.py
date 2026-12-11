@@ -43,6 +43,8 @@ def main(argv=None):
     cfg = C.load_config()
     set_lang(cfg.get("ui_lang"))
     os.makedirs(C.APP_DIR, exist_ok=True)
+    from . import morph
+    morph.available()  # load the dictionary now (about 0.5 s), not on the first typed word
     eng = Engine(Layouts(), LanguageModel(), C.load_state())
     runner = Runner(eng, cfg, accept_injected=a.accept_injected)
     runner.start()
