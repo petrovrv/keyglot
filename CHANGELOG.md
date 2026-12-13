@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.34 — 2026-12-13
+
+- Real words no longer split: тупит («ту пит», twice), освои («о свои»). Shipped keep cores туп/тупи, осво/освои; 5 tests.
+
+
 ## 0.3.33 — 2026-12-11
 
 - General rule for "forgotten space" splits in Russian (instead of one exception per word): the pair must be

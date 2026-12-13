@@ -239,3 +239,13 @@ def test_real_word_zadalo_is_not_split(eng, text):
 @pytest.mark.parametrize("text", ["генте", "Генте", "генте,", "в генте", "гент", "гента"])
 def test_city_gent_is_not_split(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["тупит", "Тупит", "тупит.", "тупить"])
+def test_real_word_tupit_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["освои", "Освои", "освоить", "освоил"])
+def test_real_word_osvoi_is_not_split(eng, text):
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
