@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.35 — 2026-12-14
+
+- Real Dutch word no longer split: Grensstraat («Grens straat»). Shipped keep nl:grensstraat; 3 tests.
+
+
 ## 0.3.34 — 2026-12-13
 
 - Real words no longer split: тупит («ту пит», twice), освои («о свои»). Shipped keep cores туп/тупи, осво/освои; 5 tests.

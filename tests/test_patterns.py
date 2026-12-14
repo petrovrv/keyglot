@@ -249,3 +249,8 @@ def test_real_word_tupit_is_not_split(eng, text):
 @pytest.mark.parametrize("text", ["освои", "Освои", "освоить", "освоил"])
 def test_real_word_osvoi_is_not_split(eng, text):
     assert simulate(eng, text, "ru", Ctx(), polish={}) == text
+
+
+@pytest.mark.parametrize("text", ["Grensstraat", "grensstraat", "Grensstraat 8,"])
+def test_dutch_compound_street_is_not_split(eng, text):
+    assert simulate(eng, text, "lat", Ctx(), polish={}) == text
