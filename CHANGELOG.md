@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.36 — 2026-12-14
+
+- Trailing punctuation is no longer «translated» from slips: «уверенЮ»/«понялЮ» (Shift+ю next to the comma key) now give a comma instead of «>»; two different marks after a word («понима,?», «интерв,.», «тру.?») are no longer produced. 6 tests.
+
 ## 0.3.35 — 2026-12-14
 
 - Real Dutch word no longer split: Grensstraat («Grens straat»). Shipped keep nl:grensstraat; 3 tests.

@@ -86,7 +86,15 @@ class Engine:
                 m = 0
                 while m < min(2, n - 1) and keys[n - 1 - m][0] in TRAIL_PUNCT_VKS:
                     m += 1
-                    variants.append(self.L.render(keys[:n - m], group) + self.L.render(keys[n - m:], "lat"))
+                    tail = self.L.render(keys[n - m:], "lat")
+                    # no real text ends in '>' / '<', and two different marks in a row (",." ",?") are a
+                    # misread word ending ("интервбю"), not punctuation
+                    if tail[-1] in "<>" or (m == 2 and tail[0] != tail[1]):
+                        continue
+                    variants.append(self.L.render(keys[:n - m], group) + tail)
+                if n >= 3 and keys[-1][0] == 0xBE and keys[-1][1] and not keys[-2][1]:
+                    # "уверенЮ": Shift+ю is a slip of the neighbouring Shift+. = comma
+                    variants.append(self.L.render(keys[:-1], group) + ",")
             full_core = split_core(variants[0])[1].lower()
             if len(variants) > 1 and valid_core(full_core, group) and \
                     max(self.lm.known(full_core, l) for l in GROUP_LANGS[group]) >= 2.0:
@@ -96,9 +104,9 @@ class Engine:
                 slip = self._slip_word(keys, group)
                 variants = variants[:1] + ([slip] if slip else [])
             for k, text in enumerate(variants):
-                _, core, _ = split_core(text)
-                if not valid_core(core, group):
-                    continue
+                _, core, post = split_core(text)
+                if not valid_core(core, group) or (len(post) > 1 and len(set(post) & set(",.;:/")) > 1):
+                    continue  # two different marks after a word (",.") are a misread ending, not punctuation
                 for lang in GROUP_LANGS[group]:
                     s, known = self.lm.score(core.lower(), lang)
                     if k:
