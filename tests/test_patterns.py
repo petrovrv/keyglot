@@ -74,6 +74,8 @@ def test_undo_in_runner_counts_for_keep(lm, monkeypatch, tmp_path):
     r.typ("the problme")
     assert r.r.last_corr and r.r.last_corr["new"] == "problem"
     r.r.on_key(VK_BACK, True, False, 0)
+    assert "en:problme" not in e.state["patterns"].get("keep", {})  # one Backspace is not an undo
+    r.r.on_key(VK_BACK, True, False, 0)
     assert e.state["patterns"]["keep"]["en:problme"]["n"] == 1
 
 

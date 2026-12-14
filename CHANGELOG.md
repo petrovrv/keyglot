@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.37 — 2026-12-14
+
+- «интервбю» (ь slipped to б before ю) gives «интервью», not «интервб.»: a word ending in «ью» is preferred over the punctuation reading when it is a known word.
+- Backspace after a fix: the first press is an ordinary Backspace (erases the space), the second takes the fix back and returns the erased mark. Learning from undo counts the second press only.
+- Diagnostics: every Shift/Alt+Backspace is logged as `hot_seen` (modifiers, previous key, cycle) to find out why the hotkeys do not fire. 3 tests changed, 3 added.
+
 ## 0.3.36 — 2026-12-14
 
 - Trailing punctuation is no longer «translated» from slips: «уверенЮ»/«понялЮ» (Shift+ю next to the comma key) now give a comma instead of «>»; two different marks after a word («понима,?», «интерв,.», «тру.?») are no longer produced. 6 tests.

@@ -226,6 +226,12 @@ class Runner:
             return True
         ctrl, alt = W.key_down(W.VK_CONTROL), W.key_down(W.VK_MENU)
         win = W.key_down(W.VK_LWIN) or W.key_down(W.VK_RWIN)
+        if vk == W.VK_BACK and (shift or alt) and self.cfg.get("log_verbose"):
+            # diagnostics: Shift/Alt+Backspace that never reached a fix leave no other trace
+            c = self.cycle
+            self.event(event="hot_seen", exe=self.exe, shift=shift, alt=bool(alt), ctrl=bool(ctrl), win=bool(win),
+                       last=hex(last or 0), cycle=c["kind"] if c else None, on=self.enabled,
+                       hotkeys=self.cfg.get("hotkeys", True))
         if vk == W.VK_BACK and self.enabled and not ctrl and not win and bool(shift) != bool(alt) and                 self.cfg.get("hotkeys", True):
             # Shift+Backspace: the last word in the other layout; Alt+Backspace: the last word is a typo.
             # Pressed again: the next option, then the word as it was. Shift+Backspace counts only right after
@@ -272,8 +278,11 @@ class Runner:
 
         if vk == W.VK_BACK:
             if self.last_corr and not self.keys:
-                return self.undo()
-            self.last_corr = None
+                if self.last_corr.get("bs"):
+                    return self.undo()  # the second Backspace: take the fix back, the erased mark returns
+                self.last_corr["bs"] = 1  # the first one is an ordinary Backspace (the space after the fix)
+            else:
+                self.last_corr = None
             s = self.vkey(hwnd, "⌫")
             if self.keys:
                 self.keys.pop()
@@ -488,7 +497,7 @@ class Runner:
     def undo(self):
         c, self.last_corr = self.last_corr, None
         self.blocked_up.add(W.VK_BACK)
-        self.jobs.put(("rewrite", c["hwnd"], len(c["new"]) + 1, c["orig"], c["bvk"], c["lang"]))
+        self.jobs.put(("rewrite", c["hwnd"], len(c["new"]) + (0 if c.get("bs") else 1), c["orig"], c["bvk"], c["lang"]))
         for k in c["kids"]:
             self.E.add_exception(k)
         self._rejected(c)
@@ -498,13 +507,14 @@ class Runner:
             self.event(event="undo", exe=c["exe"], kind=c["kind"], frm=c["new"], to=c["orig"], key=c["key"])
         bch = "\n" if c["bvk"] == W.VK_RETURN else " "
         s = self.vkey(c["hwnd"], "⌫{undo}")
+        gone = "" if c.get("bs") else bch  # after the first Backspace the mark is already erased
         if s:
             s.n["undo"] += 1
-            if s.text.endswith(c["new"] + bch):
-                s.text = s.text[:-(len(c["new"]) + 1)] + c["orig"] + bch
+            if s.text.endswith(c["new"] + gone):
+                s.text = s.text[:len(s.text) - len(c["new"] + gone)] + c["orig"] + bch
             self.vgroup = LANG_GROUP.get(c["lang"], self.vgroup)
-        if self.tail.endswith(c["new"] + bch):
-            self.tail = self.tail[:-(len(c["new"]) + 1)] + c["orig"] + bch
+        if self.tail.endswith(c["new"] + gone):
+            self.tail = self.tail[:len(self.tail) - len(c["new"] + gone)] + c["orig"] + bch
         return True
 
     # ------------------------------------------------ learned patterns ---

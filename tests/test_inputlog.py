@@ -112,10 +112,11 @@ def test_backspace_inside_word_counted(run):
 
 def test_undo_in_trace(run):
     run.typ("hello ghbdtn")
-    run.r.on_key(VK_BACK, True, False, 0)
+    run.r.on_key(VK_BACK, True, False, 0)  # an ordinary Backspace: the fix stays
+    assert run.r.last_corr and not run.r.on_key(VK_BACK, True, False, 0) is False  # the second one undoes it
     enter(run)
     e = run.lines()[-1]
-    assert e["keys"] == "hello ghbdtn{→привет} ⌫{undo}⏎"
+    assert e["keys"] == "hello ghbdtn{→привет} ⌫⌫{undo}⏎"
     assert e["text"] == "hello ghbdtn" and e["undo"] == 1
 
 

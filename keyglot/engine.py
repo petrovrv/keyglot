@@ -95,7 +95,13 @@ class Engine:
                 if n >= 3 and keys[-1][0] == 0xBE and keys[-1][1] and not keys[-2][1]:
                     # "уверенЮ": Shift+ю is a slip of the neighbouring Shift+. = comma
                     variants.append(self.L.render(keys[:-1], group) + ",")
-            full_core = split_core(variants[0])[1].lower()
+            pre0, core0, post0 = split_core(variants[0])
+            full_core = core0.lower()
+            if group != "lat" and full_core.endswith("бю") and len(full_core) >= 5:
+                # "интервбю", "ревбю": ь slipped to its neighbour б before ю - a word ending in ью, not ",."
+                alt = full_core[:-2] + "ью"
+                if max(self.lm.known(alt, l) for l in GROUP_LANGS[group]) >= 3.0:
+                    variants = [variants[0], pre0 + match_case(core0, alt) + post0]
             if len(variants) > 1 and valid_core(full_core, group) and \
                     max(self.lm.known(full_core, l) for l in GROUP_LANGS[group]) >= 2.0:
                 variants = variants[:1]  # "гараж" is a word: the last key is a letter, not ';'
