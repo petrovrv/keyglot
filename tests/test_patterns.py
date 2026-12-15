@@ -260,4 +260,4 @@ def test_dutch_compound_street_is_not_split(eng, text):
 
 @pytest.mark.parametrize("text", ["пощупай", "Пощупай", "пощупай.", "пощупать"])
 def test_real_word_poshchupai_is_not_typo_fixed(eng, text):
-    assert simulate(eng, text, "ru", Ctx()) == text
+    assert simulate(eng, text, "ru", Ctx(), polish={}) == text
