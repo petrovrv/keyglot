@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.38 — 2026-12-15
+
+- Real word no longer typo-fixed: «пощупай» → «подумай». Shipped keep ru:пощупа; 4 tests.
+
 ## 0.3.37 — 2026-12-14
 
 - «интервбю» (ь slipped to б before ю) gives «интервью», not «интервб.»: a word ending in «ью» is preferred over the punctuation reading when it is a known word.
